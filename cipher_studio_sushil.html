@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="A browser-based encryption and decryption tool for Vigenere, AES-256-GCM, and Caesar ciphers. CSV and TXT import, row selection, export, and letter-frequency chart.">
+<title>Cipher Studio | Encryption & Decryption Tool</title>
+<style>
+  :root{--bg:#f4f7fb;--panel:#fff;--ink:#17243a;--muted:#65748b;--line:#dce4ef;--brand:#3157d5;--brand2:#1c3ea9;--soft:#edf2ff;--green:#087b55;--red:#b42318;--amber:#986000;--shadow:0 12px 32px rgba(27,48,84,.08)}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+  header{background:linear-gradient(120deg,#14264b,#3157d5);color:#fff;padding:28px max(22px,calc((100% - 1220px)/2)) 30px}
+  .eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.78;font-weight:700}
+  header h1{font-size:clamp(26px,4vw,38px);line-height:1.1;margin:8px 0}
+  header p{margin:0;color:#e2e9ff;max-width:760px}
+  main{max-width:1220px;margin:24px auto 56px;padding:0 18px}
+  .topline{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+  .privacy{font-size:13px;color:var(--green);font-weight:650;display:flex;align-items:center;gap:7px}
+  .dot{width:8px;height:8px;background:#14a36f;border-radius:50%;display:inline-block}
+  .layout{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(320px,.88fr);gap:18px;align-items:start}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:var(--shadow);min-width:0}
+  .panel + .panel{margin-top:18px}
+  .panel h2{font-size:18px;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:13px;margin:0 0 16px}
+  label{display:block;font-weight:650;font-size:13px;margin:0 0 6px;color:#34445e}
+  input,select,textarea,button{font:inherit}
+  input[type=text],input[type=password],input[type=number],select,textarea{width:100%;border:1px solid #cbd6e5;border-radius:9px;padding:10px 11px;background:#fff;color:var(--ink);outline:none}
+  textarea{min-height:150px;resize:vertical;line-height:1.55}
+  input:focus,select:focus,textarea:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(49,87,213,.12)}
+  .field{margin-bottom:14px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+  .hint{color:var(--muted);font-size:12px;margin-top:5px}
+  .tabs{display:flex;gap:7px;background:#f0f3f9;padding:5px;border-radius:10px;margin-bottom:14px;width:max-content;max-width:100%}
+  .tab{border:0;border-radius:7px;background:transparent;color:#52617a;padding:8px 13px;font-weight:650;cursor:pointer}
+  .tab.active{background:#fff;color:var(--brand);box-shadow:0 1px 4px rgba(25,40,70,.13)}
+  .filebox{border:1.5px dashed #b9c8de;background:#f8faff;border-radius:12px;padding:16px;text-align:center}
+  .filebox input{max-width:100%}
+  .filebox strong{display:block;margin-bottom:4px}
+  .hidden{display:none!important}
+  .inline-check{display:flex;align-items:center;gap:8px;font-size:13px;color:#47566f;margin-top:8px}
+  .inline-check input{width:auto}
+  .btnrow{display:flex;gap:9px;flex-wrap:wrap}
+  button{border:1px solid var(--line);border-radius:9px;padding:10px 14px;background:#fff;color:#34445e;font-weight:700;cursor:pointer;transition:.15s}
+  button:hover{transform:translateY(-1px);border-color:#aab9d0}
+  button:disabled{opacity:.5;cursor:not-allowed;transform:none}
+  .primary{background:var(--brand);border-color:var(--brand);color:#fff}
+  .primary:hover{background:var(--brand2);border-color:var(--brand2)}
+  .softbtn{background:var(--soft);color:var(--brand);border-color:#d9e2ff}
+  .danger{color:var(--red)}
+  .statusline{padding:10px 12px;border-radius:9px;background:#f2f5fa;color:#58677f;font-size:13px;margin-top:12px;min-height:40px}
+  .statusline.good{background:#eaf8f1;color:#087b55}
+  .statusline.bad{background:#fff0ee;color:#a12820}
+  .statusline.warn{background:#fff8e7;color:#865900}
+  .tablewrap{overflow:auto;border:1px solid var(--line);border-radius:10px;max-height:420px}
+  table{border-collapse:collapse;width:100%;font-size:12px;min-width:650px}
+  th,td{padding:9px 10px;border-bottom:1px solid #e8edf4;text-align:left;vertical-align:top;max-width:280px;overflow-wrap:anywhere}
+  th{background:#f6f8fc;color:#43536d;position:sticky;top:0;z-index:1;font-weight:750}
+  tr:last-child td{border-bottom:0}
+  .muted{color:var(--muted)}
+  .pill{display:inline-block;padding:3px 7px;border-radius:20px;font-size:11px;font-weight:700;background:#eef2f8;color:#56657c}
+  .pill.ok{background:#e7f7ef;color:#087b55}.pill.err{background:#fff0ee;color:#a12820}.pill.skip{background:#f1f3f6;color:#65748b}
+  .chartbox{height:330px;position:relative}
+  canvas{width:100%;height:100%;display:block}
+  .chartnote{font-size:12px;color:var(--muted);margin-top:7px}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:#5b6880;margin:4px 0 0}
+  .legend span{display:flex;align-items:center;gap:6px}.swatch{height:9px;width:9px;border-radius:2px;display:inline-block}
+  .outputsummary{font-size:13px;color:var(--muted);margin-bottom:10px}
+  .resultcell{white-space:pre-wrap;min-width:190px}
+  footer{max-width:1220px;margin:0 auto 30px;padding:0 18px;color:#78859a;font-size:12px}
+  .note{border-left:3px solid #e0a32b;padding:9px 12px;background:#fff9eb;color:#76531a;border-radius:0 8px 8px 0;font-size:12px;margin-top:10px}
+  @media(max-width:900px){.layout{grid-template-columns:1fr}.rightcol{display:flex;flex-direction:column}.panel{padding:17px}}
+  @media(max-width:560px){header{padding:24px 18px}.grid2,.grid3{grid-template-columns:1fr}.panel{border-radius:12px}.tabs{width:100%}.tab{flex:1;padding:8px 5px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="eyebrow">Data & Digital Security · Browser Tool</div>
+  <h1>Cipher Studio</h1>
+  <p>Encrypt and decrypt messages, process selected CSV records, and compare letter frequencies before and after a Vigenère transformation.</p>
+</header>
+<main>
+  <div class="topline">
+    <div class="privacy"><span class="dot"></span> Local processing — your text and keys stay in this browser</div>
+    <div class="muted" style="font-size:12px">Single-file tool · No account required</div>
+  </div>
+
+  <div class="layout">
+    <div class="leftcol">
+      <section class="panel">
+        <h2>1. Add your messages</h2>
+        <p class="sub">Type or paste text, or upload a CSV/TXT file. CSV rows and original columns are retained.</p>
+        <div class="tabs" role="tablist" aria-label="Input source">
+          <button class="tab active" id="textTab" type="button" role="tab" aria-selected="true">Text input</button>
+          <button class="tab" id="fileTab" type="button" role="tab" aria-selected="false">Upload file</button>
+        </div>
+        <div id="textSource">
+          <div class="field">
+            <label for="messageInput">Original message(s)</label>
+            <textarea id="messageInput" placeholder="Write or paste your message here..."></textarea>
+            <div class="hint">By default, the full text is processed as one message. Select the option below to process each line separately.</div>
+            <label class="inline-check"><input type="checkbox" id="splitLines"> Treat each non-empty line as a separate message</label>
+          </div>
+        </div>
+        <div id="fileSource" class="hidden">
+          <div class="filebox field">
+            <strong>Choose a CSV or TXT file</strong>
+            <span class="hint">CSV: choose a message column and select rows. TXT: loaded into the text editor.</span><br><br>
+            <input type="file" id="fileInput" accept=".csv,.txt,text/csv,text/plain">
+            <div id="fileName" class="hint" aria-live="polite">No file selected</div>
+          </div>
+          <div id="csvOptions" class="hidden">
+            <div class="grid2">
+              <div class="field">
+                <label for="messageColumn">Message column</label>
+                <select id="messageColumn"></select>
+              </div>
+              <div class="field">
+                <label for="headerMode">CSV header</label>
+                <select id="headerMode"><option value="yes">First row contains headers</option><option value="no">No header row</option></select>
+              </div>
+            </div>
+            <div class="btnrow" style="margin-bottom:9px">
+              <button type="button" class="softbtn" id="selectAllRows">Select all rows</button>
+              <button type="button" id="selectNoRows">Select none</button>
+            </div>
+            <div class="outputsummary" id="csvSummary">No CSV loaded.</div>
+            <div class="tablewrap"><table id="sourceTable"><thead></thead><tbody></tbody></table></div>
+            <div class="hint">The selection boxes control which records are processed. Unselected rows remain unchanged and are marked “Skipped” in the export.</div>
+          </div>
+        </div>
+        <div id="inputStatus" class="statusline" aria-live="polite">Ready for text or file input.</div>
+      </section>
+
+      <section class="panel">
+        <h2>2. Choose cipher and format</h2>
+        <p class="sub">Select the operation and enter the key or settings. Keep your key private.</p>
+        <div class="grid2">
+          <div class="field">
+            <label for="cipher">Cipher</label>
+            <select id="cipher">
+              <option value="vigenere">Vigenère</option>
+              <option value="aes">AES-256-GCM</option>
+              <option value="caesar">Caesar (additional cipher)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="action">Action</label>
+            <select id="action"><option value="encrypt">Encrypt</option><option value="decrypt">Decrypt</option></select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="formatProfile">Message format</label>
+          <select id="formatProfile">
+            <option value="standard">Standard (no DD wrapper)</option>
+            <option value="dd1">DD1 wrapper</option>
+            <option value="dd2">DD2 wrapper</option>
+          </select>
+          <div class="hint">DD1/DD2 prefixes are editable below. Match these to the exact markers in your course reference page.</div>
+        </div>
+        <div class="field hidden" id="prefixField">
+          <label for="formatPrefix">DD format prefix</label>
+          <input type="text" id="formatPrefix" value="DD1:">
+          <div class="hint">This tool uses the prefix as a wrapper around the cipher payload. The course’s exact DD1/DD2 serialization rules were not supplied with the task.</div>
+        </div>
+        <div class="field" id="keyField">
+          <label for="keyInput" id="keyLabel">Vigenère key</label>
+          <input type="password" id="keyInput" autocomplete="off" placeholder="Enter your private key">
+          <div class="hint" id="keyHint">Use one or more English letters (A–Z). Spaces and punctuation in messages are preserved.</div>
+        </div>
+        <div class="field hidden" id="caesarField">
+          <label for="caesarShift">Caesar shift (0–25)</label>
+          <input type="number" id="caesarShift" min="0" max="25" step="1" value="3">
+          <div class="hint">The same shift is used to decrypt the message.</div>
+        </div>
+        <div class="note" id="aesNote">AES-256-GCM uses the exact 64-character hexadecimal key (32 bytes). A fresh random 96-bit nonce is generated for every encryption and included in the output. Decryption requires the same 64-hex-character key and an unchanged payload.</div>
+        <div class="note hidden" id="ddNote">DD1/DD2 are configurable wrapper labels here, not verified course specifications. Update the prefix to the exact reference-page format before exchanging data with another system.</div>
+        <div class="btnrow" style="margin-top:16px">
+          <button class="primary" id="processBtn" type="button">Process messages</button>
+          <button id="clearBtn" type="button">Clear all</button>
+        </div>
+        <div id="processStatus" class="statusline" aria-live="polite">No operation has been run yet.</div>
+      </section>
+
+      <section class="panel">
+        <h2>3. Results</h2>
+        <p class="sub">Original messages and processed results are shown together. CSV exports retain all original fields.</p>
+        <div class="outputsummary" id="resultSummary">No results yet.</div>
+        <div class="tablewrap">
+          <table id="resultsTable">
+            <thead><tr><th>#</th><th>Original text</th><th>Result</th><th>Status</th></tr></thead>
+            <tbody><tr><td colspan="4" class="muted">Results will appear here after processing.</td></tr></tbody>
+          </table>
+        </div>
+        <div class="btnrow" style="margin-top:13px">
+          <button type="button" class="softbtn" id="copyBtn" disabled>Copy results</button>
+          <button type="button" id="downloadCsvBtn" disabled>Download CSV</button>
+          <button type="button" id="downloadTxtBtn" disabled>Download TXT</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="rightcol">
+      <section class="panel">
+        <h2>4. Vigenère letter comparison</h2>
+        <p class="sub">A–Z percentages in the input versus the processed output.</p>
+        <div class="chartbox"><canvas id="frequencyChart" aria-label="Bar chart comparing A to Z letter percentages before and after Vigenere processing"></canvas></div>
+        <div class="legend"><span><i class="swatch" style="background:#8295bf"></i>Before</span><span><i class="swatch" style="background:#3157d5"></i>After</span></div>
+        <div id="chartNote" class="chartnote">Run Vigenère encryption to display the letter-frequency comparison. Percentages are calculated from A–Z letters only.</div>
+      </section>
+      <section class="panel">
+        <h2>Quick guide</h2>
+        <p class="sub">What each cipher does and what you need.</p>
+        <div style="margin-bottom:13px"><strong>Vigenère</strong><div class="hint">A repeating alphabetic key shifts each message letter. Use the same key for decryption.</div></div>
+        <div style="margin-bottom:13px"><strong>AES-256-GCM</strong><div class="hint">Modern authenticated encryption. The tool stores salt, nonce, and ciphertext in the output, but never stores your passphrase.</div></div>
+        <div style="margin-bottom:13px"><strong>Caesar</strong><div class="hint">A simple letter shift included as the additional cipher. It is useful for demonstrations, not for protecting sensitive data.</div></div>
+        <div><strong>CSV safety</strong><div class="hint">Original columns and MessageIDs are retained. New result, status, cipher, and action columns are appended to the download.</div></div>
+        <div class="note">For AES, use the exact 64-character hexadecimal key and save the encrypted output exactly as shown. Any change to the payload or key can cause an authentication failure.</div>
+      </section>
+    </div>
+  </div>
+</main>
+<footer>Privacy note: this page performs encryption/decryption locally in your browser. Avoid using a shared or compromised computer for confidential information. AES keys and any DD story answers are not embedded in this source file.</footer>
+
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const state = { mode:'text', fileType:null, fileName:'', headers:[], records:[], hasHeader:true, results:[], lastCipher:null, busy:false };
+  const encoder = new TextEncoder();
+  const decoder = new TextDecoder();
+
+  function setStatus(id, message, type='') {
+    const el=$(id); el.textContent=message; el.className='statusline'+(type?' '+type:'');
+  }
+  function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function csvParse(text) {
+    const rows=[]; let row=[], field='', quoted=false;
+    for(let i=0;i<text.length;i++){
+      const c=text[i];
+      if(quoted){
+        if(c==='"' && text[i+1]==='"'){field+='"';i++;}
+        else if(c==='"') quoted=false;
+        else field+=c;
+      } else {
+        if(c==='"' && field.length===0) quoted=true;
+        else if(c===','){row.push(field);field='';}
+        else if(c==='\n'){row.push(field);rows.push(row);row=[];field='';}
+        else if(c==='\r'){if(text[i+1]==='\n')i++;row.push(field);rows.push(row);row=[];field='';}
+        else field+=c;
+      }
+    }
+    if(quoted) throw new Error('The CSV contains an unclosed quoted field. Check the file format.');
+    if(field.length || row.length){row.push(field);rows.push(row);}
+    return rows.filter(r => !(r.length===1 && r[0]==='' ));
+  }
+  function csvStringify(rows) {
+    return rows.map(row=>row.map(value=>{
+      const s=String(value ?? ''); return /[",\r\n]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s;
+    }).join(',')).join('\r\n');
+  }
+  function downloadBlob(filename, content, type) {
+    const blob=new Blob([content],{type}); const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  function base64(bytes) {
+    let binary=''; const arr=new Uint8Array(bytes);
+    for(let i=0;i<arr.length;i+=0x8000) binary+=String.fromCharCode(...arr.subarray(i,Math.min(i+0x8000,arr.length)));
+    return btoa(binary);
+  }
+  function unbase64(value) {
+    try { const binary=atob(value); const out=new Uint8Array(binary.length); for(let i=0;i<binary.length;i++)out[i]=binary.charCodeAt(i); return out; }
+    catch { throw new Error('Invalid AES payload encoding. Expected Base64 sections.'); }
+  }
+  function vigenere(text,key,decrypting) {
+    const clean=key.toUpperCase().replace(/[^A-Z]/g,'');
+    if(!clean) throw new Error('Invalid Vigenère key: enter at least one English letter (A–Z).');
+    let j=0,out='';
+    for(const ch of text){
+      const code=ch.charCodeAt(0);
+      if(code>=65&&code<=90){const k=clean.charCodeAt(j%clean.length)-65;out+=String.fromCharCode(65+((code-65+(decrypting?26-k:k))%26));j++;}
+      else if(code>=97&&code<=122){const k=clean.charCodeAt(j%clean.length)-65;out+=String.fromCharCode(97+((code-97+(decrypting?26-k:k))%26));j++;}
+      else out+=ch;
+    }
+    return out;
+  }
+  function caesar(text,shift,decrypting) {
+    if(!Number.isInteger(shift)||shift<0||shift>25) throw new Error('Invalid Caesar key: the shift must be a whole number from 0 to 25.');
+    const n=decrypting?(26-shift)%26:shift;
+    return text.replace(/[A-Za-z]/g,ch=>{const base=ch>='a'?97:65;return String.fromCharCode(base+((ch.charCodeAt(0)-base+n)%26));});
+  }
+  function parseAes256Key(hex) {
+    const value=String(hex||'').trim();
+    if(!/^[0-9a-fA-F]{64}$/.test(value)) throw new Error('Invalid AES-256 key: enter exactly 64 hexadecimal characters (0–9, A–F).');
+    const bytes=new Uint8Array(32);
+    for(let i=0;i<32;i++) bytes[i]=parseInt(value.slice(i*2,i*2+2),16);
+    return bytes;
+  }
+  async function aesEncrypt(text,hexKey) {
+    if(!crypto.subtle) throw new Error('Web Crypto is unavailable. Open this file in a modern browser on HTTPS or localhost.');
+    const rawKey=parseAes256Key(hexKey);
+    const key=await crypto.subtle.importKey('raw',rawKey,{name:'AES-GCM'},false,['encrypt','decrypt']);
+    const iv=crypto.getRandomValues(new Uint8Array(12));
+    const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv,tagLength:128},key,encoder.encode(text));
+    return ['A256GCM','v2',base64(iv),base64(encrypted)].join('.');
+  }
+  async function aesDecrypt(payload,hexKey) {
+    if(!crypto.subtle) throw new Error('Web Crypto is unavailable. Open this file in a modern browser on HTTPS or localhost.');
+    const rawKey=parseAes256Key(hexKey);
+    const parts=payload.split('.');
+    if(parts.length!==4 || parts[0]!=='A256GCM' || parts[1]!=='v2') throw new Error('Invalid AES format. Expected A256GCM.v2.nonce.ciphertext.');
+    const iv=unbase64(parts[2]),cipher=unbase64(parts[3]);
+    if(iv.length!==12) throw new Error('Invalid AES format: nonce must be 12 bytes.');
+    try {
+      const key=await crypto.subtle.importKey('raw',rawKey,{name:'AES-GCM'},false,['encrypt','decrypt']);
+      const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv,tagLength:128},key,cipher);
+      return decoder.decode(plain);
+    } catch(err) {
+      if(err && (err.name==='OperationError'||err.name==='DataError')) throw new Error('AES authentication failed: the key is incorrect or the encrypted data was changed.');
+      throw err;
+    }
+  }
+  function profilePrefix() {
+    const p=$('formatProfile').value;
+    if(p==='standard') return '';
+    const prefix=$('formatPrefix').value;
+    if(!prefix) throw new Error('The DD format prefix cannot be empty.');
+    return prefix;
+  }
+  function wrapResult(value) { const prefix=profilePrefix(); return prefix+value; }
+  function unwrapInput(value) {
+    const prefix=profilePrefix();
+    if(prefix){ if(!value.startsWith(prefix)) throw new Error('Invalid format: this message does not start with the selected '+$('formatProfile').value.toUpperCase()+' prefix.'); return value.slice(prefix.length); }
+    return value;
+  }
+  async function transform(text) {
+    const cipher=$('cipher').value, decrypting=$('action').value==='decrypt';
+    let input=text;
+    if(decrypting) input=unwrapInput(input);
+    let output;
+    if(cipher==='vigenere') output=vigenere(input,$('keyInput').value,decrypting);
+    else if(cipher==='caesar') output=caesar(input,Number($('caesarShift').value),decrypting);
+    else if(cipher==='aes') output=decrypting?await aesDecrypt(input,$('keyInput').value):await aesEncrypt(input,$('keyInput').value);
+    else throw new Error('Unknown cipher selection.');
+    return decrypting?output:wrapResult(output);
+  }
+  function currentTextMessages() {
+    const text=$('messageInput').value;
+    if(!$('splitLines').checked) return text.length?[text]:[];
+    return text.split(/\r?\n/).filter(line=>line.trim().length>0);
+  }
+  function renderSourceTable() {
+    const head=$('sourceTable').querySelector('thead'),body=$('sourceTable').querySelector('tbody');
+    head.innerHTML='';body.innerHTML='';
+    if(!state.records.length){$('csvSummary').textContent='No CSV loaded.';return;}
+    const tr=document.createElement('tr');
+    const checkTh=document.createElement('th');checkTh.textContent='Use';tr.appendChild(checkTh);
+    state.headers.forEach(h=>{const th=document.createElement('th');th.textContent=h;tr.appendChild(th);});head.appendChild(tr);
+    state.records.slice(0,250).forEach((record,i)=>{
+      const row=document.createElement('tr');const td=document.createElement('td');const cb=document.createElement('input');cb.type='checkbox';cb.checked=record.selected;cb.setAttribute('aria-label','Select CSV row '+(i+1));cb.addEventListener('change',()=>{record.selected=cb.checked;updateCsvSummary();});td.appendChild(cb);row.appendChild(td);
+      record.values.forEach(v=>{const cell=document.createElement('td');cell.textContent=v;row.appendChild(cell);});body.appendChild(row);
+    });
+    $('csvSummary').textContent=`${state.records.length} data row(s) loaded · ${state.records.filter(r=>r.selected).length} selected`+(state.records.length>250?' · preview shows first 250 rows':'');
+  }
+  function updateCsvSummary(){ $('csvSummary').textContent=`${state.records.length} data row(s) loaded · ${state.records.filter(r=>r.selected).length} selected`+(state.records.length>250?' · preview shows first 250 rows':''); }
+  function populateColumns() {
+    const sel=$('messageColumn');sel.innerHTML='';
+    state.headers.forEach((h,i)=>{const op=document.createElement('option');op.value=String(i);op.textContent=h;sel.appendChild(op);});
+    const likely=state.headers.findIndex(h=>/message|text|content/i.test(h));sel.value=String(likely>=0?likely:0);
+  }
+  function parseCsvFile(text) {
+    const parsed=csvParse(text);if(!parsed.length)throw new Error('The CSV file is empty.');
+    const hasHeader=$('headerMode').value==='yes';state.hasHeader=hasHeader;
+    let rows=parsed;
+    if(hasHeader){state.headers=rows.shift().map((h,i)=>(i===0?h.replace(/^\uFEFF/,''):h).trim()||`Column ${i+1}`);}
+    else {const count=Math.max(...rows.map(r=>r.length));state.headers=Array.from({length:count},(_,i)=>`Column ${i+1}`);}
+    const width=Math.max(state.headers.length,...rows.map(r=>r.length));
+    while(state.headers.length<width)state.headers.push(`Column ${state.headers.length+1}`);
+    state.records=rows.map(r=>({values:Array.from({length:width},(_,i)=>r[i]??''),selected:true,result:'',status:'Not processed'}));
+    if(!state.records.length)throw new Error('The CSV has a header but no data rows.');
+    populateColumns();renderSourceTable();$('csvOptions').classList.remove('hidden');$('textSource').classList.add('hidden');$('fileSource').classList.remove('hidden');
+  }
+  async function loadFile(file) {
+    if(!file)return;
+    state.fileName=file.name;state.fileType=file.name.toLowerCase().endsWith('.csv')?'csv':'txt';$('fileName').textContent=file.name;
+    try{
+      const text=await file.text();
+      if(state.fileType==='csv'){
+        parseCsvFile(text);state.mode='csv';setStatus('inputStatus',`Loaded ${file.name}. Select the message column and rows to process.`,'good');
+      } else {
+        $('messageInput').value=text;$('csvOptions').classList.add('hidden');$('textSource').classList.remove('hidden');
+        state.mode='text';state.records=[];state.results=[];renderResults();setStatus('inputStatus',`Loaded ${file.name} into the text editor.`,'good');
+      }
+    }catch(err){setStatus('inputStatus',err.message||'Could not read the selected file.','bad');}
+  }
+  function renderResults() {
+    const body=$('resultsTable').querySelector('tbody');body.innerHTML='';
+    if(!state.results.length){body.innerHTML='<tr><td colspan="4" class="muted">Results will appear here after processing.</td></tr>';$('resultSummary').textContent='No results yet.';return;}
+    state.results.forEach((r,i)=>{
+      const tr=document.createElement('tr');
+      [String(i+1),r.original,r.result??''].forEach((v,j)=>{const td=document.createElement('td');td.textContent=v; if(j===2)td.className='resultcell';tr.appendChild(td);});
+      const statusTd=document.createElement('td');const pill=document.createElement('span');pill.className='pill '+(r.status==='Processed'?'ok':r.status==='Error'?'err':'skip');pill.textContent=r.status;statusTd.appendChild(pill);if(r.error){const d=document.createElement('div');d.className='hint';d.textContent=r.error;statusTd.appendChild(d);}tr.appendChild(statusTd);body.appendChild(tr);
+    });
+    const ok=state.results.filter(r=>r.status==='Processed').length,errors=state.results.filter(r=>r.status==='Error').length;
+    $('resultSummary').textContent=`${state.results.length} message(s) · ${ok} processed · ${errors} error(s)`;
+    $('copyBtn').disabled=ok===0;$('downloadCsvBtn').disabled=state.mode!=='csv'||state.results.length===0;$('downloadTxtBtn').disabled=state.results.length===0;
+  }
+  function letterPercentages(text) {
+    const counts=Array(26).fill(0);let total=0;
+    for(const ch of text.toUpperCase())if(ch>='A'&&ch<='Z'){counts[ch.charCodeAt(0)-65]++;total++;}
+    return counts.map(n=>total?n/total*100:0);
+  }
+  function drawChart(before,after) {
+    const canvas=$('frequencyChart'),rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return;
+    const dpr=window.devicePixelRatio||1;canvas.width=Math.round(rect.width*dpr);canvas.height=Math.round(rect.height*dpr);
+    const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);
+    const w=rect.width,h=rect.height,left=38,right=8,top=16,bottom=38,plotW=w-left-right,plotH=h-top-bottom;
+    ctx.clearRect(0,0,w,h);ctx.font='10px system-ui';ctx.fillStyle='#708099';ctx.strokeStyle='#e8edf4';ctx.lineWidth=1;
+    const max=Math.max(10,Math.ceil(Math.max(...before,...after)/5)*5);
+    for(let i=0;i<=4;i++){const val=max*i/4,y=top+plotH-(val/max)*plotH;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(w-right,y);ctx.stroke();ctx.textAlign='right';ctx.fillText(val.toFixed(0)+'%',left-7,y+3);}
+    const group=plotW/26,barW=Math.max(2,Math.min(7,group*.32));
+    for(let i=0;i<26;i++){
+      const x=left+i*group+group/2;
+      const bh1=(before[i]/max)*plotH,bh2=(after[i]/max)*plotH;
+      ctx.fillStyle='#8295bf';ctx.fillRect(x-barW-1,top+plotH-bh1,barW,bh1);
+      ctx.fillStyle='#3157d5';ctx.fillRect(x+1,top+plotH-bh2,barW,bh2);
+      ctx.fillStyle='#64738b';ctx.textAlign='center';if(i%2===0||w<420)ctx.fillText(String.fromCharCode(65+i),x,h-13);
+    }
+  }
+  function setChartNote(message){$('chartNote').textContent=message;}
+  function csvExportRows() {
+    const headers=[...state.headers];
+    const addColumn=(base)=>{let name=base,n=1;while(headers.includes(name)){name=base+'_'+n;n++;}headers.push(name);return name;};
+    const resultCol=addColumn('CipherResult'),statusCol=addColumn('CipherStatus'),cipherCol=addColumn('CipherUsed'),actionCol=addColumn('ActionUsed');
+    const indexes=[resultCol,statusCol,cipherCol,actionCol].map(name=>headers.indexOf(name));
+    const rows=[headers];
+    state.records.forEach(r=>{
+      const out=[...r.values];while(out.length<headers.length)out.push('');
+      out[indexes[0]]=r.result??'';out[indexes[1]]=r.status??'Skipped';out[indexes[2]]=r.cipher??'';out[indexes[3]]=r.action??'';rows.push(out);
+    });
+    return csvStringify(rows);
+  }
+  async function processAll() {
+    if(state.busy)return;
+    const cipher=$('cipher').value,action=$('action').value;
+    if(cipher==='aes'&&!/^[0-9a-fA-F]{64}$/.test($('keyInput').value.trim())){setStatus('processStatus','Invalid AES-256 key: enter exactly 64 hexadecimal characters (0–9, A–F).','bad');return;}
+    let jobs=[];
+    if(state.mode==='csv'){
+      if(!state.records.length){setStatus('processStatus','Upload a CSV file first.','warn');return;}
+      const col=Number($('messageColumn').value);
+      jobs=state.records.map((r,i)=>({source:r.values[col]??'',record:r,index:i,selected:r.selected}));
+      if(!jobs.some(j=>j.selected)){setStatus('processStatus','Select at least one CSV row to process.','warn');return;}
+    } else {
+      const messages=currentTextMessages();if(!messages.length){setStatus('processStatus','Enter or upload at least one message first.','warn');return;}
+      jobs=messages.map((source,index)=>({source,index,selected:true}));
+    }
+    state.busy=true;$('processBtn').disabled=true;$('processBtn').textContent='Processing…';
+    const newResults=[];let beforeText='',afterText='';
+    if(state.mode==='csv'){
+      state.records.forEach(r=>{r.result='';r.status=r.selected?'Pending':'Skipped';r.error='';r.cipher='';r.action='';});
+    }
+    for(const job of jobs){
+      if(!job.selected){newResults.push({original:job.source,result:'',status:'Skipped'});continue;}
+      try{
+        const result=await transform(String(job.source));
+        newResults.push({original:job.source,result,status:'Processed'});
+        beforeText+=String(job.source)+'\n';
+        let chartResult=String(result);
+        if(cipher==='vigenere' && action==='encrypt' && $('formatProfile').value!=='standard') chartResult=chartResult.slice(profilePrefix().length);
+        afterText+=chartResult+'\n';
+        if(job.record){job.record.result=result;job.record.status='Processed';job.record.cipher=$('cipher').value.toUpperCase();job.record.action=action;}
+      }catch(err){
+        const message=err&&err.message?err.message:'Unexpected processing error.';
+        newResults.push({original:job.source,result:'',status:'Error',error:message});
+        if(job.record){job.record.result='';job.record.status='Error: '+message;job.record.error=message;job.record.cipher=$('cipher').value.toUpperCase();job.record.action=action;}
+      }
+    }
+    state.results=newResults;state.lastCipher=cipher;renderResults();
+    const ok=newResults.filter(r=>r.status==='Processed').length,errors=newResults.filter(r=>r.status==='Error').length,skipped=newResults.filter(r=>r.status==='Skipped').length;
+    if(state.mode==='csv')renderSourceTable();
+    if(cipher==='vigenere'){
+      drawChart(letterPercentages(beforeText),letterPercentages(afterText));
+      setChartNote(`A–Z letter percentages for the ${action==='encrypt'?'input and encrypted output':'input and decrypted output'}. Only alphabetic A–Z characters are included in the percentage denominator.`);
+    }else{
+      drawChart(Array(26).fill(0),Array(26).fill(0));setChartNote('Choose Vigenère and process messages to populate the A–Z comparison chart.');
+    }
+    const msg=`Finished: ${ok} processed, ${errors} error(s), ${skipped} skipped.`;
+    setStatus('processStatus',msg,errors?'warn':'good');
+    state.busy=false;$('processBtn').disabled=false;$('processBtn').textContent='Process messages';
+  }
+  function clearAll() {
+    if(state.busy)return;
+    $('messageInput').value='';$('fileInput').value='';$('fileName').textContent='No file selected';$('keyInput').value='';
+    state.mode='text';state.fileType=null;state.fileName='';state.headers=[];state.records=[];state.results=[];state.lastCipher=null;
+    $('textTab').classList.add('active');$('fileTab').classList.remove('active');$('textTab').setAttribute('aria-selected','true');$('fileTab').setAttribute('aria-selected','false');
+    $('textSource').classList.remove('hidden');$('fileSource').classList.add('hidden');$('csvOptions').classList.add('hidden');
+    renderResults();renderSourceTable();drawChart(Array(26).fill(0),Array(26).fill(0));setChartNote('Run Vigenère encryption to display the letter-frequency comparison. Percentages are calculated from A–Z letters only.');
+    setStatus('inputStatus','Ready for text or file input.');setStatus('processStatus','No operation has been run yet.');
+  }
+  function updateCipherFields() {
+    const c=$('cipher').value;
+    $('caesarField').classList.toggle('hidden',c!=='caesar');$('keyField').classList.toggle('hidden',c==='caesar');$('aesNote').classList.toggle('hidden',c!=='aes');
+    if(c==='vigenere'){$('keyLabel').textContent='Vigenère key';$('keyInput').placeholder='Enter an alphabetic key';$('keyHint').textContent='Use one or more English letters (A–Z). Spaces and punctuation in messages are preserved.';}
+    else if(c==='aes'){$('keyLabel').textContent='AES-256 key (64 hex characters)';$('keyInput').placeholder='Enter the 64-character hexadecimal key';$('keyHint').textContent='Enter exactly 64 hexadecimal characters (0–9, A–F). This is the raw 256-bit key and is never included in the output.';}
+  }
+  function updateFormatFields() {
+    const p=$('formatProfile').value;const prefixField=$('prefixField');
+    prefixField.classList.toggle('hidden',p==='standard');$('ddNote').classList.toggle('hidden',p==='standard');
+    if(p==='dd1' && (!$('formatPrefix').value||$('formatPrefix').dataset.profile!=='dd1'))$('formatPrefix').value='DD1:';
+    if(p==='dd2' && (!$('formatPrefix').value||$('formatPrefix').dataset.profile!=='dd2'))$('formatPrefix').value='DD2:';
+    $('formatPrefix').dataset.profile=p;
+  }
+  $('textTab').addEventListener('click',()=>{state.mode='text';$('textTab').classList.add('active');$('fileTab').classList.remove('active');$('textTab').setAttribute('aria-selected','true');$('fileTab').setAttribute('aria-selected','false');$('textSource').classList.remove('hidden');$('fileSource').classList.add('hidden');});
+  $('fileTab').addEventListener('click',()=>{$('fileTab').classList.add('active');$('textTab').classList.remove('active');$('fileTab').setAttribute('aria-selected','true');$('textTab').setAttribute('aria-selected','false');$('fileSource').classList.remove('hidden');$('textSource').classList.add('hidden');if(state.fileType==='csv')state.mode='csv';});
+  $('fileInput').addEventListener('change',e=>loadFile(e.target.files[0]));
+  $('headerMode').addEventListener('change',async()=>{const f=$('fileInput').files[0];if(f&&f.name.toLowerCase().endsWith('.csv')){try{parseCsvFile(await f.text());}catch(err){setStatus('inputStatus',err.message,'bad');}}});
+  $('selectAllRows').addEventListener('click',()=>{state.records.forEach(r=>r.selected=true);renderSourceTable();});
+  $('selectNoRows').addEventListener('click',()=>{state.records.forEach(r=>r.selected=false);renderSourceTable();});
+  $('cipher').addEventListener('change',updateCipherFields);$('formatProfile').addEventListener('change',updateFormatFields);
+  $('processBtn').addEventListener('click',processAll);$('clearBtn').addEventListener('click',clearAll);
+  $('copyBtn').addEventListener('click',async()=>{
+    const text=state.results.map((r,i)=>`#${i+1}\nOriginal: ${r.original}\nResult: ${r.result??''}\nStatus: ${r.status}${r.error?'\nError: '+r.error:''}`).join('\n\n');
+    try{await navigator.clipboard.writeText(text);setStatus('processStatus','Results copied to clipboard.','good');}catch{setStatus('processStatus','Clipboard access was blocked by the browser. Select and copy from the results table instead.','warn');}
+  });
+  $('downloadCsvBtn').addEventListener('click',()=>{if(state.mode!=='csv'||!state.records.length)return;downloadBlob('cipher-studio-results.csv','\uFEFF'+csvExportRows(),'text/csv;charset=utf-8');});
+  $('downloadTxtBtn').addEventListener('click',()=>{const text=state.results.map((r,i)=>`Message ${i+1}\nOriginal: ${r.original}\nResult: ${r.result??''}\nStatus: ${r.status}${r.error?'\nError: '+r.error:''}`).join('\n\n');downloadBlob('cipher-studio-results.txt',text,'text/plain;charset=utf-8');});
+  window.addEventListener('resize',()=>{if(state.lastCipher==='vigenere'&&state.results.length){const b=state.results.filter(r=>r.status==='Processed').map(r=>r.original).join('\n');const a=state.results.filter(r=>r.status==='Processed').map(r=>r.result).join('\n');drawChart(letterPercentages(b),letterPercentages(a));} });
+  updateCipherFields();updateFormatFields();drawChart(Array(26).fill(0),Array(26).fill(0));
+})();
+</script>
+</body>
+</html>
